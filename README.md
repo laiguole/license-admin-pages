@@ -23,6 +23,7 @@ license-admin-site/
 ├─ index.html / app.js / styles.css   # GitHub Pages 静态页面
 ├─ config.js                          # Supabase public key 和产品列表
 ├─ docs/
+│  ├─ 授权站接入说明书.md              # 第三方软件接入授权的完整说明书（推荐先看）
 │  ├─ AUTH-SYSTEM.md                  # 统一授权架构、客户端标准流程
 │  └─ INTEGRATION.md                  # 发给其他项目的接入指令
 ├─ supabase/
@@ -108,6 +109,8 @@ bash kylin/start.sh
 4. 用户在客户端点“申请授权”，管理员在网站待审核列表通过。
 
 详细架构见 [docs/AUTH-SYSTEM.md](docs/AUTH-SYSTEM.md)。
+
+第三方软件接入授权的完整说明见 [docs/授权站接入说明书.md](docs/授权站接入说明书.md)（含授权文件格式、申请 API、JS/Python/C# 代码示例、验收清单与常见问题）。
 
 ## 安全
 
