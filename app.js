@@ -1,4 +1,24 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+// 动态加载 Supabase，弱网下单 CDN 失败时自动切换备用源，避免模块静默失败导致「点登录没反应」。
+let createClient;
+async function loadSupabase() {
+  const sources = [
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm",
+    "https://esm.sh/@supabase/supabase-js@2",
+  ];
+  let lastErr;
+  for (const url of sources) {
+    try {
+      const mod = await import(/* @vite-ignore */ url);
+      if (typeof mod.createClient === "function") {
+        createClient = mod.createClient;
+        return;
+      }
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error("无法加载授权服务组件");
+}
 
 const cfg = window.LICENSE_CONFIG || {};
 const $ = (id) => document.getElementById(id);
@@ -34,7 +54,10 @@ function showLogin(message = "") {
   $("appView").classList.add("hidden");
   $("loginView").classList.remove("hidden");
   $("loginError").textContent = message;
-  setTimeout(() => $("loginPassword").focus(), 40);
+  // 不在移动端自动聚焦密码框：软键盘会把登录按钮顶出可视区，看起来像登录不上去。
+  if (!window.matchMedia("(max-width: 760px)").matches) {
+    setTimeout(() => $("loginPassword").focus(), 40);
+  }
 }
 
 function showApp() {
@@ -87,6 +110,7 @@ function renderAccounts() {
     idCell.appendChild(idSpan);
 
     const nameCell = document.createElement("td");
+    nameCell.dataset.label = "名称";
     const nameInput = document.createElement("input");
     nameInput.type = "text";
     nameInput.value = item.name || "";
@@ -98,6 +122,7 @@ function renderAccounts() {
     nameCell.appendChild(nameInput);
 
     const noteCell = document.createElement("td");
+    noteCell.dataset.label = "备注";
     const noteInput = document.createElement("input");
     noteInput.type = "text";
     noteInput.value = item.note || "";
@@ -109,6 +134,7 @@ function renderAccounts() {
     noteCell.appendChild(noteInput);
 
     const statusCell = document.createElement("td");
+    statusCell.dataset.label = "状态";
     const label = document.createElement("label");
     label.className = "switch";
     const checkbox = document.createElement("input");
@@ -130,9 +156,11 @@ function renderAccounts() {
 
     const updatedCell = document.createElement("td");
     updatedCell.className = "muted";
+    updatedCell.dataset.label = "更新";
     updatedCell.textContent = item.updated || "";
 
     const actionCell = document.createElement("td");
+    actionCell.dataset.label = "操作";
     const del = document.createElement("button");
     del.type = "button";
     del.className = "delete-row";
@@ -439,6 +467,13 @@ async function initAuth() {
   if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || cfg.supabaseAnonKey.startsWith("REPLACE_")) {
     $("setupBanner").classList.remove("hidden");
     showLogin("请先在 config.js 中填写 Supabase anon key。");
+    return;
+  }
+  try {
+    await loadSupabase();
+  } catch (err) {
+    $("loginButton").disabled = true;
+    showLogin("网络异常，无法加载授权服务。请检查网络后重新打开页面。");
     return;
   }
   state.client = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
