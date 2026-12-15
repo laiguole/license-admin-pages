@@ -14,8 +14,9 @@
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html { height: 100%; }
 body {
+  min-height: 100%;
   margin: 0;
   background: linear-gradient(180deg, #eef4ff 0, var(--bg) 260px);
   color: var(--text);
@@ -27,10 +28,11 @@ body {
 .spacer { flex: 1; }
 
 .login-wrap {
-  min-height: 100%;
+  min-height: 100dvh; /* 用动态视口高度：手机软键盘弹出时页面仍可滚动 */
   display: grid;
   place-items: center;
   padding: 24px;
+  overflow-y: auto;
 }
 .login-card {
   width: min(380px, 100%);
@@ -162,13 +164,110 @@ dialog h2 { margin: 0 0 16px; font-size: 19px; }
 }
 .toast.error { background: #b91c1c; }
 
+/* ===================== H5 / 移动端适配 ===================== */
 @media (max-width: 760px) {
-  .topbar { padding: 0 14px; }
-  .brand span:last-child { display: none; }
-  .main { padding: 20px 14px 36px; }
-  .hero { align-items: flex-start; flex-direction: column; }
-  .top-actions .ghost { padding: 8px 9px; }
+  /* 输入框字号 ≥16px，避免 iOS Safari 聚焦时自动放大页面 */
+  input, select, textarea { font-size: 16px; }
+
+  /* 登录：靠上对齐，软键盘弹出时按钮不被顶出屏幕，页面仍可滚动 */
+  .login-wrap { place-items: start center; padding: 40px 18px; }
+  .login-card { padding: 26px 22px; }
+
+  /* 顶栏改为两行：品牌一行，产品选择 + 操作一行 */
+  .topbar {
+    height: auto;
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 10px 14px;
+  }
+  .brand span:last-child { display: inline; font-size: 15px; }
+  .top-actions {
+    flex: 1 1 100%;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 6px;
+    width: 100%;
+  }
+  .top-actions .ghost { padding: 8px 10px; font-size: 13px; }
+  .product-picker { min-width: 0; gap: 6px; }
   .product-picker span { display: none; }
+  .product-picker select { min-width: 0; width: 100%; }
+
+  .main { padding: 16px 12px 36px; }
+
+  /* 标题与统计：标题独占一行，统计三卡等分铺满 */
+  .hero { align-items: stretch; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+  .hero h1 { font-size: 22px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat { min-width: 0; padding: 10px 6px; }
+  .stat span { font-size: 20px; }
+  .stat small { font-size: 10px; }
+
+  /* 工具条：搜索框独占一行，其余按钮自适应换行 */
+  .toolbar { gap: 8px; padding: 12px; }
+  .search { flex: 1 1 100%; min-width: 0; }
+  .toolbar select { flex: 1 1 100%; }
+  .toolbar .primary, .toolbar .ghost, .toolbar .button { flex: 1 1 auto; }
+  .save { margin-left: 0; }
+
+  /* 待审核行：主体与操作按钮改为上下排布，按钮不被挤压 */
+  .pending-head { flex-direction: column; gap: 8px; }
+  .pending-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .pending-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .pending-actions button { padding: 9px 10px; font-size: 14px; }
+
+  /* 账号表格：取消固定最小宽度，改为卡片式堆叠，无需横向滚动 */
+  .table-wrap { overflow: visible; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  table { min-width: 0; }
+  thead { display: none; }
+  tbody tr {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    margin: 10px;
+    padding: 10px 12px;
+    background: #fff;
+  }
+  tbody tr:hover { background: #fff; }
+  tbody td {
+    border: 0;
+    padding: 5px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 30px;
+  }
+  tbody td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font-size: 12px;
+    flex: 0 0 64px;
+  }
+  /* 账号 ID 作为卡片标题，去掉标签、突出显示 */
+  tbody td:nth-child(1) { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 4px; }
+  tbody td:nth-child(1)::before { display: none; }
+  tbody td:nth-child(1) .mono { font-size: 15px; font-weight: 600; word-break: break-all; }
+  tbody td input[type="text"] { flex: 1; min-width: 0; text-align: right; }
+  .col-actions { text-align: right; }
+  .col-actions::before { display: none; }
+  .delete-row { padding: 8px 14px; border: 1px solid #fecaca; border-radius: 8px; color: var(--danger); }
+
+  .panel-footer { flex-direction: column; gap: 4px; text-align: center; }
+
+  /* 弹窗：底部对齐、留出安全区，避免被软键盘遮挡 */
+  dialog {
+    width: calc(100vw - 24px);
+    max-height: 90dvh;
+    margin: auto auto 0 auto;
+    border-radius: 16px 16px 0 0;
+  }
+  dialog form { padding: 20px; }
+  .dialog-actions button { flex: 1; padding: 12px; font-size: 15px; }
+
+  /* toast 靠近底部但不贴边，适配全面屏安全区 */
+  .toast { bottom: calc(20px + env(safe-area-inset-bottom)); max-width: calc(100vw - 32px); text-align: center; }
 }
 .setup-banner{position:fixed;top:0;left:0;right:0;z-index:200;background:#fef3c7;color:#92400e;padding:10px 16px;text-align:center;font-size:13px;border-bottom:1px solid #fde68a}.setup-banner code{background:rgba(0,0,0,.06);padding:1px 5px;border-radius:4px}.hint{margin-top:16px;color:var(--muted);font-size:12px;line-height:1.7}.hint code{background:#eef2f7;padding:1px 5px;border-radius:4px}
 .pending-panel{margin-bottom:18px;padding:16px}
