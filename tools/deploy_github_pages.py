@@ -42,6 +42,19 @@ def request(method, path, body=None):
 if not TOKEN:
     print("请先设置 GITHUB_TOKEN 环境变量（需要 repo 权限）。")
     sys.exit(1)
+
+# 提前校验，避免占位符或中文字符导致难懂的 UnicodeEncodeError
+try:
+    TOKEN.encode("ascii")
+except UnicodeEncodeError:
+    print("错误：GITHUB_TOKEN 含非 ASCII 字符（如中文）。")
+    print("你填的可能还是示例占位符「ghp_你的token」，请替换为真实的 GitHub 令牌。")
+    sys.exit(1)
+if "你的token" in TOKEN or "REPLACE" in TOKEN.upper() or TOKEN.endswith("..."):
+    print("错误：GITHUB_TOKEN 看起来仍是占位符，请填入真实的 GitHub 令牌。")
+    sys.exit(1)
+if not TOKEN.startswith(("ghp_", "github_pat_", "gho_", "ghu_", "ghs_", "ghr_")):
+    print("警告：GITHUB_TOKEN 不像常见的 GitHub 令牌格式，仍继续尝试…")
 if not OWNER:
     status, user = request("GET", "/user")
     OWNER = user["login"]
